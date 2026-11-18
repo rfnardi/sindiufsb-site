@@ -13,10 +13,11 @@ pauta:
   - "Delegação para o 45º Congresso do ANDES-SN"
   - "Ações de enfrentamento ao assédio e às violências na UFSB"
 salas:
-  - "Campus Jorge Amado (CJA): a confirmar"
-  - "Campus Paulo Freire (CPF): a confirmar"
-  - "Campus Sosígenes Costa (CSC): a confirmar"
-  - "Campus Maria Filipa (CMF): a confirmar"
+  - "Campus Jorge Amado (CJA): Sala de Reuniões 1"
+  - "Campus Paulo Freire (CPF): Sala 104, Complexo II"
+  - "Campus Sosígenes Costa (CSC): Sala Porto do Boi, Pavilhão de Feiras"
+  - "Campus Maria Filipa (CMF): Sala 03"
+updated: "2026-11-18T14:25:58.344Z"
 ---
 
 Colegas docentes,
@@ -29,13 +30,13 @@ A Diretoria do Sindicato de Docentes da Universidade Federal do Sul da Bahia - S
 
 A Assembleia será realizada presencialmente nos campi da UFSB:
 
-- Campus Jorge Amado (CJA): a confirmar
-- Campus Paulo Freire (CPF): a confirmar
-- Campus Sosígenes Costa (CSC): a confirmar
-- Campus Maria Filipa (CMF): a confirmar
+- Campus Jorge Amado (CJA): Sala de Reuniões 1
+- Campus Paulo Freire (CPF): Sala 104, Complexo II
+- Campus Sosígenes Costa (CSC): Sala Porto do Boi, Pavilhão de Feiras
+- Campus Maria Filipa (CMF): Sala 03
 
 Aproveitamos para lembrar que as Assembleias Gerais Docentes estão abertas a todos os membros docentes da UFSB e não apenas a sindicalizadas/es/os.
 
-Itabuna/Teixeira de Freitas/Porto Seguro/Jequié, 16 de novembro de 2026.
+Itabuna/Teixeira de Freitas/Porto Seguro/Jequié, 18 de novembro de 2026.
 
 Diretoria - SindiUFSB
