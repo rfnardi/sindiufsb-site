@@ -460,8 +460,11 @@ function moeda(v) {
   return 'R$ ' + Number(v || 0).toFixed(2).replace('.', ',');
 }
 
-function mostrarDados(r) {
-  if (r.erro) { dizer('arAvisoDados', 'erro', r.erro); return; }
+// Só o cabeçalho e Meus dados. Depois de "Pedir a correção" é isto que se
+// redesenha: redesenhar a área inteira apagaria o que a pessoa digitou, e
+// ainda não salvou, na qualificação e na carreira.
+function mostrarCamposDados(r) {
+  if (r.erro) { dizer('arAvisoDados', 'erro', r.erro); return false; }
   el('arOla').textContent = 'Olá, ' + r.nome + '!';
   var h = '';
   r.campos.forEach(function (c) {
@@ -473,6 +476,11 @@ function mostrarDados(r) {
       + '</span></label>';
   });
   el('arCampos').innerHTML = h;
+  return true;
+}
+
+function mostrarDados(r) {
+  if (!mostrarCamposDados(r)) return;
   montarEstadosCivis(r.estadosCivis);
   preencherQualificacao(r.qualificacao, r.qualificacaoFalta);
   if (r.carreira && r.carreira.regime) {
@@ -494,7 +502,7 @@ el('btArDados').onclick = function () {
     bt.disabled = false;
     dizer('arAvisoDados', r.ok ? 'ok' : 'erro', r.msg || r.erro);
     if (r.ok) {
-      servidor().withSuccessHandler(mostrarDados).withFailureHandler(function () {})
+      servidor().withSuccessHandler(mostrarCamposDados).withFailureHandler(function () {})
                 .meusDados({ token: tokenArea });
     }
   }).withFailureHandler(function () {
