@@ -112,6 +112,13 @@ button {
 }
 button:disabled { background: var(--nota); cursor: default; }
 
+/* Sugestão que preenche um campo (a profissão, na Minha qualificação):
+   pequena e de contorno, para não ser confundida com o botão de salvar. */
+.sugestoes { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center;
+             margin-top: .5rem; font-size: .9375rem; color: var(--nota); }
+.sugestoes button { margin: 0; padding: .3rem .7rem; font-size: .875rem; font-weight: 500;
+                    background: #fff; color: var(--vinho); border: 1px solid var(--vinho); }
+
 #aviso { margin-top: 1.6rem; padding: .9rem 1.05rem; font-size: .9375rem; display: none; }
 #aviso.ok  { display: block; background: var(--rosa); border-left: 4px solid var(--vinho); }
 #aviso.erro{ display: block; background: #FFF6E8; border-left: 4px solid #B06A00; }

@@ -239,6 +239,51 @@ eleventyExcludeFromCollections: true
         <div id="arAvisoDados" role="status" aria-live="polite"></div>
       </div>
 
+      <!-- A qualificação que o cartório pede para registrar as atas
+           (Qualificacao.gs, no projeto da tesouraria). data-limite, e não
+           maxlength: maxlength corta em silêncio o que é colado, e um RG ou um
+           nome cortado iria assim para o documento. Os números repetem
+           LIMITES_QUALIFICACAO, e um teste de lá compara. -->
+      <div class="passo">
+        <h2>Minha qualificação</h2>
+        <p class="porque">Para registrar em cartório as atas das assembleias, o
+        sindicato precisa da qualificação completa de cada associada e
+        associado. Vale para os documentos do sindicato a partir do envio.</p>
+        <p class="ajuda" id="arQualFalta"></p>
+        <div class="dupla">
+          <label>RG<input type="text" id="arQualRg" data-limite="30" autocomplete="off"></label>
+          <label>Órgão expedidor<input type="text" id="arQualRgOrgao" data-limite="20" placeholder="SSP/BA"></label>
+          <label>Nacionalidade<input type="text" id="arQualNacionalidade" data-limite="40" placeholder="brasileira, brasileiro…"></label>
+        </div>
+        <div class="dupla">
+          <label>Estado civil<select id="arQualEstadoCivil"><option value="">Selecione</option></select></label>
+          <label>União estável<select id="arQualUniao"><option value="">Selecione</option><option value="sim">sim</option><option value="não">não</option></select></label>
+        </div>
+        <div class="dupla">
+          <label>Profissão<input type="text" id="arQualProfissao" data-limite="80"></label>
+        </div>
+        <div class="sugestoes">
+          <span>Toque para preencher:</span>
+          <button type="button" data-profissao="professora da UFSB">professora da UFSB</button>
+          <button type="button" data-profissao="professor da UFSB">professor da UFSB</button>
+        </div>
+        <div class="dupla">
+          <label>Nome da mãe<input type="text" id="arQualMae" data-limite="200" autocomplete="off"></label>
+          <label>Nome do pai<input type="text" id="arQualPai" data-limite="200" autocomplete="off"></label>
+        </div>
+        <span class="ajuda">A filiação pede pelo menos um dos dois nomes.</span>
+        <div class="dupla">
+          <label>Residência<input type="text" id="arQualResidencia" data-limite="200">
+          <span class="ajuda">Só se for diferente do endereço em Meus dados.</span></label>
+        </div>
+        <div class="dupla" style="margin-top:.9rem">
+          <label style="flex:0 0 auto">
+            <button id="btArQualificacao" type="button">Salvar a qualificação</button>
+          </label>
+        </div>
+        <div id="arAvisoQualificacao" role="status" aria-live="polite"></div>
+      </div>
+
       <div class="passo">
         <h2>Minha carreira</h2>
         <p class="porque">Regime, classe e titulação definem a contribuição

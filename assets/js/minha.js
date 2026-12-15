@@ -432,6 +432,7 @@ el('btSair').onclick = function () {
   el('arCpf').value = '';
   el('arCodigo').value = '';
   el('arCampos').innerHTML = '';
+  limparQualificacao();
   el('arDemonstrativo').textContent = '';
   dizer('arAviso1', 'ok', 'Você saiu. Para voltar, peça um novo código.');
   dizer('arAviso2', '', '');
@@ -472,6 +473,8 @@ function mostrarDados(r) {
       + '</span></label>';
   });
   el('arCampos').innerHTML = h;
+  montarEstadosCivis(r.estadosCivis);
+  preencherQualificacao(r.qualificacao, r.qualificacaoFalta);
   if (r.carreira && r.carreira.regime) {
     el('arRegime').value = r.carreira.regime;
     if (el('arRegime').value) el('arRegime').onchange();
@@ -654,6 +657,90 @@ el('btArEmail').onclick = function () {
     bt.disabled = false;
     dizer('arAvisoDem', 'erro', 'Não consegui enviar agora.');
   }).enviarMeuDemonstrativo({ token: tokenArea });
+};
+
+// ===================================================================
+// MINHA QUALIFICAÇÃO — a que o cartório pede para registrar as atas
+// ===================================================================
+//
+// Sem aprovação da tesouraria, como a carreira: grava na hora. O servidor
+// valida tudo e devolve todos os problemas de uma vez. A linha mais recente
+// vale inteira, por isso os campos vêm preenchidos com o que já está gravado.
+var CAMPOS_QUALIFICACAO = [
+  ['rg', 'arQualRg', 'RG'], ['rgOrgao', 'arQualRgOrgao', 'órgão expedidor'],
+  ['nacionalidade', 'arQualNacionalidade', 'nacionalidade'],
+  ['estadoCivil', 'arQualEstadoCivil', 'estado civil'], ['uniaoEstavel', 'arQualUniao', 'união estável'],
+  ['profissao', 'arQualProfissao', 'profissão'], ['nomeMae', 'arQualMae', 'nome da mãe'],
+  ['nomePai', 'arQualPai', 'nome do pai'], ['residencia', 'arQualResidencia', 'residência']
+];
+
+// A lista vem do servidor (ESTADOS_CIVIS), com as formas das duas pessoas:
+// a pessoa escolhe a que o cartório vai escrever.
+function montarEstadosCivis(lista) {
+  var sel = el('arQualEstadoCivil');
+  sel.innerHTML = '<option value="">Selecione</option>';
+  (lista || []).forEach(function (e) {
+    var o = document.createElement('option');
+    o.value = e; o.textContent = e;
+    sel.appendChild(o);
+  });
+}
+
+function preencherQualificacao(q, falta) {
+  q = q || {};
+  CAMPOS_QUALIFICACAO.forEach(function (c) { el(c[1]).value = q[c[0]] || ''; });
+  falta = falta || [];
+  el('arQualFalta').textContent = falta.length
+    ? 'Falta: ' + falta.join(', ') + '.'
+    : 'Qualificação completa. Se algo mudar, corrija aqui.';
+  conferirLimitesQualificacao();
+}
+
+// Computador compartilhado: RG e nome dos pais não ficam para o próximo.
+function limparQualificacao() {
+  CAMPOS_QUALIFICACAO.forEach(function (c) { el(c[1]).value = ''; });
+  el('arQualFalta').textContent = '';
+  dizer('arAvisoQualificacao', '', '');
+}
+
+// Acima do limite, avisa e desliga o botão — sem cortar o que foi colado.
+function conferirLimitesQualificacao() {
+  var passou = [];
+  CAMPOS_QUALIFICACAO.forEach(function (c) {
+    var limite = Number(el(c[1]).getAttribute('data-limite'));
+    if (limite && el(c[1]).value.length > limite) passou.push(c[2] + ' (até ' + limite + ')');
+  });
+  el('btArQualificacao').disabled = passou.length > 0;
+  if (passou.length) {
+    dizer('arAvisoQualificacao', 'erro', 'Texto longo demais: ' + passou.join(', ') + '. Encurte para salvar.');
+  } else if (/^Texto longo demais/.test(el('arAvisoQualificacao').textContent)) {
+    dizer('arAvisoQualificacao', '', '');
+  }
+}
+
+CAMPOS_QUALIFICACAO.forEach(function (c) { el(c[1]).oninput = conferirLimitesQualificacao; });
+
+[].forEach.call(document.querySelectorAll('[data-profissao]'), function (b) {
+  b.onclick = function () {
+    el('arQualProfissao').value = b.getAttribute('data-profissao');
+    conferirLimitesQualificacao();
+  };
+});
+
+el('btArQualificacao').onclick = function () {
+  var bt = el('btArQualificacao');
+  var dados = { token: tokenArea };
+  CAMPOS_QUALIFICACAO.forEach(function (c) { dados[c[0]] = el(c[1]).value; });
+  bt.disabled = true;
+  dizer('arAvisoQualificacao', '', 'Registrando…');
+  servidor().withSuccessHandler(function (r) {
+    bt.disabled = false;
+    dizer('arAvisoQualificacao', r.erro ? 'erro' : 'ok', r.erro || r.msg);
+    if (!r.erro) preencherQualificacao(r.qualificacao, r.qualificacaoFalta);
+  }).withFailureHandler(function () {
+    bt.disabled = false;
+    dizer('arAvisoQualificacao', 'erro', 'Não consegui falar com o servidor.');
+  }).atualizarMinhaQualificacao(dados);
 };
 
 el('btArCarreira').onclick = function () {
