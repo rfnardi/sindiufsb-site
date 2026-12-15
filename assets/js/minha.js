@@ -504,6 +504,22 @@ function mostrarCamposDaFicha(campos) {
       + '</span></label>';
   });
   Object.keys(h).forEach(function (id) { el(id).innerHTML = h[id]; });
+  // O original é o valor como o navegador o guarda, e não o do cadastro: o
+  // <input type="text"> tira a quebra de linha, e um endereço com "Enter"
+  // pareceria mudado sem a pessoa tocar nele.
+  [].forEach.call(el('passoFicha').querySelectorAll('input[data-campo]'), function (i) {
+    i.dataset.original = i.value;
+  });
+}
+
+// Só os campos de contato que a pessoa mudou vão ao servidor: o que ela não
+// tocou não vira pedido, nem trava a ficha.
+function contatoMudado(inputs) {
+  var out = {};
+  [].forEach.call(inputs, function (i) {
+    if (i.value !== i.dataset.original) out[i.dataset.campo] = i.value;
+  });
+  return out;
 }
 
 // Marca os campos que faltam e diz no topo o que falta. A lista vem do
@@ -568,6 +584,8 @@ function conferirLimitesFicha() {
   [].forEach.call(document.querySelectorAll('#passoFicha [data-limite]'), function (c) {
     var limite = Number(c.getAttribute('data-limite'));
     if (!limite || c.value.length <= limite) return;
+    // o contato que está no cadastro e a pessoa não mexeu não vai ao servidor
+    if (c.dataset.original !== undefined && c.value === c.dataset.original) return;
     var t = c.parentNode && c.parentNode.firstChild;
     passou.push((t && t.nodeType === 3 ? t.textContent.trim() : 'campo') + ' (até ' + limite + ')');
   });
@@ -584,9 +602,8 @@ el('passoFicha').addEventListener('input', conferirLimitesFicha);
 
 el('btArFicha').onclick = function () {
   var bt = el('btArFicha');
-  var dados = { token: tokenArea, contato: {}, qualificacao: {} };
-  [].slice.call(el('passoFicha').querySelectorAll('input[data-campo]'))
-    .forEach(function (i) { dados.contato[i.dataset.campo] = i.value; });
+  var dados = { token: tokenArea, qualificacao: {},
+                contato: contatoMudado(el('passoFicha').querySelectorAll('input[data-campo]')) };
   CAMPOS_QUALIFICACAO.forEach(function (c) { dados.qualificacao[c[0]] = el(c[1]).value; });
   if (carreiraMexida) {
     dados.carreira = { regime: el('arRegime').value, classe: el('arClasse').value,
