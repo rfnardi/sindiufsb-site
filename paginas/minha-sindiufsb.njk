@@ -227,40 +227,61 @@ eleventyExcludeFromCollections: true
 
     <div id="areaDentro">
 
-      <div class="passo">
-        <h2>Meus dados</h2>
+      <!-- A ficha cadastral, uma só (15/12/2026, pedido da tesouraria): o que
+           antes eram "Meus dados", "Minha qualificação" e "Minha carreira".
+           Por trás, cada parte segue o seu caminho (salvarMinhaFicha, no
+           projeto da tesouraria): contato, SIAPE e lotação viram pedido que a
+           tesouraria confere; a carreira vira declaração; documentos e estado
+           civil gravam na hora. data-falta é o rótulo com que o servidor diz
+           que o campo falta; a página marca os que vierem em r.falta.
+           data-limite, e não maxlength: maxlength corta em silêncio o que é
+           colado, e um RG ou um nome cortado iria assim para o cartório. Os
+           números repetem LIMITES_QUALIFICACAO, e um teste de lá compara. -->
+      <div class="passo" id="passoFicha">
+        <h2>Minha ficha cadastral</h2>
         <p class="porque">Atualize a ficha de sindicalização.</p>
-        <div id="arCampos"></div>
-        <div class="dupla" style="margin-top:.9rem">
-          <label style="flex:0 0 auto">
-            <button id="btArDados" type="button">Pedir a correção</button>
-          </label>
-        </div>
-        <div id="arAvisoDados" role="status" aria-live="polite"></div>
-      </div>
+        <p class="ficha-falta" id="arFichaFalta"></p>
 
-      <!-- A qualificação que o cartório pede para registrar as atas
-           (Qualificacao.gs, no projeto da tesouraria). data-limite, e não
-           maxlength: maxlength corta em silêncio o que é colado, e um RG ou um
-           nome cortado iria assim para o documento. Os números repetem
-           LIMITES_QUALIFICACAO, e um teste de lá compara. -->
-      <div class="passo">
-        <h2>Minha qualificação</h2>
-        <p class="porque">Para registrar em cartório as atas das assembleias, o
+        <h3>Identificação</h3>
+        <p class="ajuda">Nome: <b id="arFichaNome"></b>. Para corrigir o nome, escreva à tesouraria.</p>
+        <div id="arGrupoIdent"></div>
+
+        <h3>Contato e endereço</h3>
+        <div id="arGrupoContato"></div>
+        <div class="dupla">
+          <label>Residência<input type="text" id="arQualResidencia" data-limite="200">
+          <span class="ajuda">Só se for diferente do endereço acima.</span></label>
+        </div>
+
+        <h3>Lotação</h3>
+        <div id="arGrupoLotacao"></div>
+        <p class="ajuda">E-mail, celular, endereço, SIAPE, campus e CF a tesouraria
+        confere antes de valer.</p>
+
+        <h3>Carreira</h3>
+        <p class="ajuda">Regime, classe e titulação definem a contribuição
+        devida. A atualização vale a partir do mês seguinte.</p>
+        <div class="dupla">
+          <label data-falta="regime de trabalho">Regime<select id="arRegime"><option value="">Selecione</option></select></label>
+          <label data-falta="classe e nível">Classe e nível<select id="arClasse" disabled><option value="">Selecione o regime antes</option></select></label>
+          <label data-falta="titulação">Titulação<select id="arTitulacao" disabled><option value="">Selecione a classe antes</option></select></label>
+        </div>
+
+        <h3>Documentos e estado civil</h3>
+        <p class="ajuda">Para registrar em cartório as atas das assembleias, o
         sindicato precisa da qualificação completa de cada associada e
         associado. Vale para os documentos do sindicato a partir do envio.</p>
-        <p class="ajuda" id="arQualFalta"></p>
         <div class="dupla">
-          <label>RG<input type="text" id="arQualRg" data-limite="30" autocomplete="off"></label>
-          <label>Órgão expedidor<input type="text" id="arQualRgOrgao" data-limite="20" placeholder="SSP/BA"></label>
-          <label>Nacionalidade<input type="text" id="arQualNacionalidade" data-limite="40" placeholder="brasileira, brasileiro…"></label>
+          <label data-falta="RG">RG<input type="text" id="arQualRg" data-limite="30" autocomplete="off"></label>
+          <label data-falta="órgão expedidor do RG">Órgão expedidor<input type="text" id="arQualRgOrgao" data-limite="20" placeholder="SSP/BA"></label>
+          <label data-falta="nacionalidade">Nacionalidade<input type="text" id="arQualNacionalidade" data-limite="40" placeholder="brasileira, brasileiro…"></label>
         </div>
         <div class="dupla">
-          <label>Estado civil<select id="arQualEstadoCivil"><option value="">Selecione</option></select></label>
-          <label>União estável<select id="arQualUniao"><option value="">Selecione</option><option value="sim">sim</option><option value="não">não</option></select></label>
+          <label data-falta="estado civil">Estado civil<select id="arQualEstadoCivil"><option value="">Selecione</option></select></label>
+          <label data-falta="união estável">União estável<select id="arQualUniao"><option value="">Selecione</option><option value="sim">sim</option><option value="não">não</option></select></label>
         </div>
         <div class="dupla">
-          <label>Profissão<input type="text" id="arQualProfissao" data-limite="80"></label>
+          <label data-falta="profissão">Profissão<input type="text" id="arQualProfissao" data-limite="80"></label>
         </div>
         <div class="sugestoes">
           <span>Toque para preencher:</span>
@@ -268,37 +289,17 @@ eleventyExcludeFromCollections: true
           <button type="button" data-profissao="professor da UFSB">professor da UFSB</button>
         </div>
         <div class="dupla">
-          <label>Nome da mãe<input type="text" id="arQualMae" data-limite="200" autocomplete="off"></label>
-          <label>Nome do pai<input type="text" id="arQualPai" data-limite="200" autocomplete="off"></label>
+          <label data-falta="filiação (nome da mãe ou do pai)">Nome da mãe<input type="text" id="arQualMae" data-limite="200" autocomplete="off"></label>
+          <label data-falta="filiação (nome da mãe ou do pai)">Nome do pai<input type="text" id="arQualPai" data-limite="200" autocomplete="off"></label>
         </div>
         <span class="ajuda">A filiação pede pelo menos um dos dois nomes.</span>
-        <div class="dupla">
-          <label>Residência<input type="text" id="arQualResidencia" data-limite="200">
-          <span class="ajuda">Só se for diferente do endereço em Meus dados.</span></label>
-        </div>
-        <div class="dupla" style="margin-top:.9rem">
-          <label style="flex:0 0 auto">
-            <button id="btArQualificacao" type="button">Salvar a qualificação</button>
-          </label>
-        </div>
-        <div id="arAvisoQualificacao" role="status" aria-live="polite"></div>
-      </div>
 
-      <div class="passo">
-        <h2>Minha carreira</h2>
-        <p class="porque">Regime, classe e titulação definem a contribuição
-        devida. A atualização vale a partir do mês seguinte.</p>
-        <div class="dupla">
-          <label>Regime<select id="arRegime"><option value="">Selecione</option></select></label>
-          <label>Classe e nível<select id="arClasse" disabled><option value="">Selecione o regime antes</option></select></label>
-          <label>Titulação<select id="arTitulacao" disabled><option value="">Selecione a classe antes</option></select></label>
-        </div>
         <div class="dupla" style="margin-top:.9rem">
           <label style="flex:0 0 auto">
-            <button id="btArCarreira" type="button">Atualizar carreira</button>
+            <button id="btArFicha" type="button">Salvar a ficha</button>
           </label>
         </div>
-        <div id="arAvisoCarreira" role="status" aria-live="polite"></div>
+        <div id="arAvisoFicha" role="status" aria-live="polite"></div>
       </div>
 
       <div class="passo">

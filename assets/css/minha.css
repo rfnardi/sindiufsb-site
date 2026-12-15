@@ -178,6 +178,19 @@ nav.portas button.sair { margin-left: auto; align-self: center; margin-bottom: .
 .passo p.porque { margin: 0 0 .9rem; font-size: 1.0625rem; color: var(--nota); }
 .dupla { display: flex; gap: .8rem; flex-wrap: wrap; }
 .dupla label { flex: 1 1 12em; }
+
+/* A ficha cadastral: grupos com h3, o que falta no topo e marcado no campo.
+   A marca é texto, e não só cor: quem não distingue o vermelho também a lê. */
+.passo h3 { margin: 1.6rem 0 0; padding-top: .9rem; border-top: 1px solid var(--linha);
+            font-size: 1.1rem; color: var(--vinho); }
+.passo p.ajuda { margin: .4rem 0 0; }
+.ficha-falta { margin: 0; padding: .6rem .8rem; border-left: 4px solid var(--vinho);
+               background: #FBF3F3; font-size: 1rem; }
+.ficha-falta:empty { display: none; }
+label.falta::before { content: "falta"; display: inline-block; margin-right: .45rem;
+                      padding: 0 .4rem; border-radius: 3px; background: var(--vinho);
+                      color: #fff; font-size: .75rem; font-weight: 600;
+                      letter-spacing: .03em; vertical-align: .1em; }
 #codigo { font-size: 1.4rem; letter-spacing: .35em; text-align: center; }
 
 /* ---- espera pelo servidor ---- */

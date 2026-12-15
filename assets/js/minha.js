@@ -431,8 +431,7 @@ el('btSair').onclick = function () {
   el('areaPasso2').hidden = true;
   el('arCpf').value = '';
   el('arCodigo').value = '';
-  el('arCampos').innerHTML = '';
-  limparQualificacao();
+  limparFicha();
   el('arDemonstrativo').textContent = '';
   dizer('arAviso1', 'ok', 'Você saiu. Para voltar, peça um novo código.');
   dizer('arAviso2', '', '');
@@ -460,55 +459,156 @@ function moeda(v) {
   return 'R$ ' + Number(v || 0).toFixed(2).replace('.', ',');
 }
 
-// Só o cabeçalho e Meus dados. Depois de "Pedir a correção" é isto que se
-// redesenha: redesenhar a área inteira apagaria o que a pessoa digitou, e
-// ainda não salvou, na qualificação e na carreira.
-function mostrarCamposDados(r) {
-  if (r.erro) { dizer('arAvisoDados', 'erro', r.erro); return false; }
-  el('arOla').textContent = 'Olá, ' + r.nome + '!';
-  var h = '';
-  r.campos.forEach(function (c) {
-    h += '<label>' + escapar(c.rotulo)
-      + '<input type="text" data-campo="' + escapar(c.campo) + '" value="'
-      + escapar(c.atual) + '">'
+// ===================================================================
+// MINHA FICHA CADASTRAL — uma ficha só (15/12/2026)
+// ===================================================================
+//
+// No lugar de "Meus dados", "Minha qualificação" e "Minha carreira": para a
+// pessoa é uma ficha; por trás, cada parte segue o seu caminho
+// (salvarMinhaFicha, no projeto da tesouraria). A ficha vai inteira, e o
+// servidor só trata o que mudou. A carreira só vai se a pessoa mexeu: a
+// tela pode não ter conseguido mostrar a de hoje (a tabela não carregou, ou
+// a classe do cadastro não existe mais na lista).
+
+// Em que grupo cada campo de contato aparece, e o rótulo com que o servidor
+// diz que ele falta (CAMPOS_EXIGIDOS, no projeto da tesouraria); vazio, o
+// campo não é exigido. Um teste de lá compara os dois lados.
+var GRUPOS_DA_FICHA = {
+  siape: ['arGrupoIdent', 'SIAPE'],
+  email: ['arGrupoContato', 'e-mail'],
+  celular: ['arGrupoContato', 'celular'],
+  endereco: ['arGrupoContato', ''],
+  campus: ['arGrupoLotacao', 'campus'],
+  cf: ['arGrupoLotacao', '']
+};
+var carreiraMexida = false;
+var carreiraParaMostrar = null;
+
+// escapar() cuida do texto; dentro de atributo, a aspa também
+function escaparAtributo(t) {
+  return escapar(t).replace(/"/g, '&quot;');
+}
+
+function mostrarCamposDaFicha(campos) {
+  var h = {};
+  Object.keys(GRUPOS_DA_FICHA).forEach(function (k) { h[GRUPOS_DA_FICHA[k][0]] = ''; });
+  (campos || []).forEach(function (c) {
+    var g = GRUPOS_DA_FICHA[c.campo];
+    if (!g) return;
+    h[g[0]] += '<label' + (g[1] ? ' data-falta="' + escaparAtributo(g[1]) + '"' : '') + '>'
+      + escapar(c.rotulo)
+      + '<input type="text" data-campo="' + escaparAtributo(c.campo) + '" data-limite="200" value="'
+      + escaparAtributo(c.atual) + '">'
       + '<span class="ajuda">no cadastro: ' + escapar(c.atual || '(vazio)')
       + (c.emAnalise ? ' · pedido em análise: ' + escapar(c.emAnalise) : '')
       + '</span></label>';
   });
-  el('arCampos').innerHTML = h;
-  return true;
+  Object.keys(h).forEach(function (id) { el(id).innerHTML = h[id]; });
+}
+
+// Marca os campos que faltam e diz no topo o que falta. A lista vem do
+// servidor (faltaParaAPessoa_), com os rótulos que os data-falta repetem.
+function marcarFaltas(falta) {
+  falta = falta || [];
+  [].forEach.call(document.querySelectorAll('#passoFicha [data-falta]'), function (c) {
+    c.classList.toggle('falta', falta.indexOf(c.getAttribute('data-falta')) > -1);
+  });
+  el('arFichaFalta').textContent = falta.length
+    ? 'Falta na sua ficha: ' + falta.join(', ') + '.'
+    : 'Sua ficha está completa. Se algo mudar, corrija aqui.';
 }
 
 function mostrarDados(r) {
-  if (!mostrarCamposDados(r)) return;
+  if (r.erro) { dizer('arAvisoFicha', 'erro', r.erro); return; }
+  el('arOla').textContent = 'Olá, ' + r.nome + '!';
+  el('arFichaNome').textContent = r.nome;
+  mostrarCamposDaFicha(r.campos);
   montarEstadosCivis(r.estadosCivis);
-  preencherQualificacao(r.qualificacao, r.qualificacaoFalta);
-  if (r.carreira && r.carreira.regime) {
-    el('arRegime').value = r.carreira.regime;
-    if (el('arRegime').value) el('arRegime').onchange();
-  }
+  preencherQualificacao(r.qualificacao);
+  preencherCarreira(r.carreira);
+  marcarFaltas(r.falta);
+  conferirLimitesFicha();
   // a porta Minha progressão aproveita nome e carreira, sem nova chamada
   if (window.progressaoComDados) window.progressaoComDados(r);
 }
 
-el('btArDados').onclick = function () {
-  var bt = el('btArDados');
-  var campos = {};
-  [].slice.call(el('arCampos').querySelectorAll('input[data-campo]'))
-    .forEach(function (i) { campos[i.dataset.campo] = i.value; });
+// A carreira de hoje nos três seletores. Sem a tabela ainda (OPCOES), fica
+// guardada, e montarCarreiraDaArea a aplica quando a tabela chegar.
+function preencherCarreira(c) {
+  c = c || {};
+  carreiraMexida = false;
+  if (!OPCOES) { carreiraParaMostrar = c; return; }
+  var reg = el('arRegime'), cla = el('arClasse'), tit = el('arTitulacao');
+  reg.value = c.regime || '';
+  reg.onchange();
+  if (c.classe) { cla.value = c.classe; cla.onchange(); }
+  if (c.titulacao) tit.value = c.titulacao;
+}
+
+// Sair: computador compartilhado. RG, nome dos pais, contato e carreira de
+// quem saiu não ficam para o próximo.
+function limparFicha() {
+  CAMPOS_QUALIFICACAO.forEach(function (c) { el(c[1]).value = ''; });
+  Object.keys(GRUPOS_DA_FICHA).forEach(function (k) { el(GRUPOS_DA_FICHA[k][0]).innerHTML = ''; });
+  el('arFichaNome').textContent = '';
+  el('arFichaFalta').textContent = '';
+  el('arRegime').value = '';
+  if (el('arRegime').onchange) el('arRegime').onchange();
+  carreiraMexida = false;
+  carreiraParaMostrar = null;
+  [].forEach.call(document.querySelectorAll('#passoFicha .falta'), function (c) {
+    c.classList.remove('falta');
+  });
+  dizer('arAvisoFicha', '', '');
+}
+
+// Acima do limite, avisa e desliga o botão — sem cortar o que foi colado.
+function conferirLimitesFicha() {
+  var passou = [];
+  [].forEach.call(document.querySelectorAll('#passoFicha [data-limite]'), function (c) {
+    var limite = Number(c.getAttribute('data-limite'));
+    if (!limite || c.value.length <= limite) return;
+    var t = c.parentNode && c.parentNode.firstChild;
+    passou.push((t && t.nodeType === 3 ? t.textContent.trim() : 'campo') + ' (até ' + limite + ')');
+  });
+  el('btArFicha').disabled = passou.length > 0;
+  if (passou.length) {
+    dizer('arAvisoFicha', 'erro', 'Texto longo demais: ' + passou.join(', ') + '. Encurte para salvar.');
+  } else if (/^Texto longo demais/.test(el('arAvisoFicha').textContent)) {
+    dizer('arAvisoFicha', '', '');
+  }
+}
+
+// um ouvinte para a ficha inteira: os campos de contato são gerados depois
+el('passoFicha').addEventListener('input', conferirLimitesFicha);
+
+el('btArFicha').onclick = function () {
+  var bt = el('btArFicha');
+  var dados = { token: tokenArea, contato: {}, qualificacao: {} };
+  [].slice.call(el('passoFicha').querySelectorAll('input[data-campo]'))
+    .forEach(function (i) { dados.contato[i.dataset.campo] = i.value; });
+  CAMPOS_QUALIFICACAO.forEach(function (c) { dados.qualificacao[c[0]] = el(c[1]).value; });
+  if (carreiraMexida) {
+    dados.carreira = { regime: el('arRegime').value, classe: el('arClasse').value,
+                       titulacao: el('arTitulacao').value };
+  }
   bt.disabled = true;
-  dizer('arAvisoDados', '', 'Registrando…');
+  dizer('arAvisoFicha', '', 'Salvando…');
   servidor().withSuccessHandler(function (r) {
     bt.disabled = false;
-    dizer('arAvisoDados', r.ok ? 'ok' : 'erro', r.msg || r.erro);
-    if (r.ok) {
-      servidor().withSuccessHandler(mostrarCamposDados).withFailureHandler(function () {})
-                .meusDados({ token: tokenArea });
+    dizer('arAvisoFicha', r.erro ? 'erro' : 'ok', r.erro || r.msg);
+    if (r.erro) return;
+    // o que mudou foi tratado: redesenhar mostra o que falta agora
+    servidor().withSuccessHandler(mostrarDados).withFailureHandler(function () {})
+              .meusDados({ token: tokenArea });
+    if ((r.registrado || []).indexOf('carreira') > -1) {
+      servidor().withSuccessHandler(mostrarDemonstrativo).withFailureHandler(function () {})
+                .meuDemonstrativo({ token: tokenArea });
     }
   }).withFailureHandler(function () {
     bt.disabled = false;
-    dizer('arAvisoDados', 'erro', 'Não consegui falar com o servidor.');
-  }).pedirAtualizacao({ token: tokenArea, campos: campos });
+    dizer('arAvisoFicha', 'erro', 'Não consegui falar com o servidor.');
+  }).salvarMinhaFicha(dados);
 };
 
 // ===================================================================
@@ -668,12 +768,13 @@ el('btArEmail').onclick = function () {
 };
 
 // ===================================================================
-// MINHA QUALIFICAÇÃO — a que o cartório pede para registrar as atas
+// DOCUMENTOS E ESTADO CIVIL — a qualificação que o cartório pede para
+// registrar as atas, dentro da ficha
 // ===================================================================
 //
 // Sem aprovação da tesouraria, como a carreira: grava na hora. O servidor
-// valida tudo e devolve todos os problemas de uma vez. A linha mais recente
-// vale inteira, por isso os campos vêm preenchidos com o que já está gravado.
+// valida tudo e devolve todos os problemas de uma vez; aceita a qualificação
+// pela metade, e o que fica em branco continua faltando.
 var CAMPOS_QUALIFICACAO = [
   ['rg', 'arQualRg', 'RG'], ['rgOrgao', 'arQualRgOrgao', 'órgão expedidor'],
   ['nacionalidade', 'arQualNacionalidade', 'nacionalidade'],
@@ -694,82 +795,18 @@ function montarEstadosCivis(lista) {
   });
 }
 
-function preencherQualificacao(q, falta) {
+// A linha mais recente vale inteira: os campos vêm com o que está gravado.
+function preencherQualificacao(q) {
   q = q || {};
   CAMPOS_QUALIFICACAO.forEach(function (c) { el(c[1]).value = q[c[0]] || ''; });
-  falta = falta || [];
-  el('arQualFalta').textContent = falta.length
-    ? 'Falta: ' + falta.join(', ') + '.'
-    : 'Qualificação completa. Se algo mudar, corrija aqui.';
-  conferirLimitesQualificacao();
 }
-
-// Computador compartilhado: RG e nome dos pais não ficam para o próximo.
-function limparQualificacao() {
-  CAMPOS_QUALIFICACAO.forEach(function (c) { el(c[1]).value = ''; });
-  el('arQualFalta').textContent = '';
-  dizer('arAvisoQualificacao', '', '');
-}
-
-// Acima do limite, avisa e desliga o botão — sem cortar o que foi colado.
-function conferirLimitesQualificacao() {
-  var passou = [];
-  CAMPOS_QUALIFICACAO.forEach(function (c) {
-    var limite = Number(el(c[1]).getAttribute('data-limite'));
-    if (limite && el(c[1]).value.length > limite) passou.push(c[2] + ' (até ' + limite + ')');
-  });
-  el('btArQualificacao').disabled = passou.length > 0;
-  if (passou.length) {
-    dizer('arAvisoQualificacao', 'erro', 'Texto longo demais: ' + passou.join(', ') + '. Encurte para salvar.');
-  } else if (/^Texto longo demais/.test(el('arAvisoQualificacao').textContent)) {
-    dizer('arAvisoQualificacao', '', '');
-  }
-}
-
-CAMPOS_QUALIFICACAO.forEach(function (c) { el(c[1]).oninput = conferirLimitesQualificacao; });
 
 [].forEach.call(document.querySelectorAll('[data-profissao]'), function (b) {
   b.onclick = function () {
     el('arQualProfissao').value = b.getAttribute('data-profissao');
-    conferirLimitesQualificacao();
+    conferirLimitesFicha();
   };
 });
-
-el('btArQualificacao').onclick = function () {
-  var bt = el('btArQualificacao');
-  var dados = { token: tokenArea };
-  CAMPOS_QUALIFICACAO.forEach(function (c) { dados[c[0]] = el(c[1]).value; });
-  bt.disabled = true;
-  dizer('arAvisoQualificacao', '', 'Registrando…');
-  servidor().withSuccessHandler(function (r) {
-    bt.disabled = false;
-    dizer('arAvisoQualificacao', r.erro ? 'erro' : 'ok', r.erro || r.msg);
-    if (!r.erro) preencherQualificacao(r.qualificacao, r.qualificacaoFalta);
-  }).withFailureHandler(function () {
-    bt.disabled = false;
-    dizer('arAvisoQualificacao', 'erro', 'Não consegui falar com o servidor.');
-  }).atualizarMinhaQualificacao(dados);
-};
-
-el('btArCarreira').onclick = function () {
-  var bt = el('btArCarreira');
-  bt.disabled = true;
-  dizer('arAvisoCarreira', '', 'Registrando…');
-  servidor().withSuccessHandler(function (r) {
-    bt.disabled = false;
-    dizer('arAvisoCarreira', r.erro ? 'erro' : 'ok', r.erro || r.msg);
-    if (!r.erro) {
-      servidor().withSuccessHandler(mostrarDemonstrativo)
-                .withFailureHandler(function () {})
-                .meuDemonstrativo({ token: tokenArea });
-    }
-  }).withFailureHandler(function () {
-    bt.disabled = false;
-    dizer('arAvisoCarreira', 'erro', 'Não consegui falar com o servidor.');
-  }).atualizarMinhaCarreira({ token: tokenArea, regime: el('arRegime').value,
-                              classe: el('arClasse').value,
-                              titulacao: el('arTitulacao').value });
-};
 
 function mostrarLembretes(r) {
   if (r.erro) { dizer('arAvisoLem', 'erro', r.erro); return; }
@@ -823,6 +860,16 @@ function montarCarreiraDaArea() {
       return { valor: t, rotulo: t };
     }), 'Selecione');
   };
+  // Evento de verdade, e não onchange: a carga da carreira chama .onchange()
+  // à mão, e isso não dispara este ouvinte. Só a pessoa mexendo dispara.
+  [reg, cla, tit].forEach(function (s) {
+    s.addEventListener('change', function () { carreiraMexida = true; });
+  });
+  if (carreiraParaMostrar) {
+    var c = carreiraParaMostrar;
+    carreiraParaMostrar = null;
+    preencherCarreira(c);
+  }
 }
 
 servidor().withSuccessHandler(function (c) {
